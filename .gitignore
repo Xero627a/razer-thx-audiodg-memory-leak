@@ -1,0 +1,6 @@
+# Local diagnostics (only the reviewed evidence is tracked)
+*.csv
+!diagnostics/measurements.csv
+*.log
+*.tmp
+*.zip
