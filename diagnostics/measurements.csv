@@ -1,0 +1,14 @@
+test,elapsed_seconds,start_handles,end_handles,start_working_set_mib,end_working_set_mib,start_private_mib,end_private_mib,audiodg_pid,notes
+Initial active leak,120,9505858,9588221,3185.07,3247.99,7151.36,7214.30,5536,THX module loaded
+THX disabled and Windows Audio restarted,120,262,298,18.66,21.69,11.20,11.71,31124,New audio process; confounded by restart
+THX re-enabled after Windows Audio restart,121,424,463,32.79,34.75,21.51,23.34,31124,THX module reloaded
+Normal reboot,487,36876,341000,54.75,283.15,44.62,276.96,5572,Two consecutive four-minute runs
+Barracuda default THX enabled,120,396917,463834,322.21,371.66,312.43,361.78,5572,THX module loaded
+THX endpoint disabled,120,507554,573999,404.35,453.89,394.59,444.32,5572,THX module loaded
+THX service stopped,120,594806,594810,468.70,468.02,458.90,458.17,5572,Service stopped and THX module remained loaded
+THX service started,120,594820,594812,468.13,467.99,458.30,458.11,5572,Endpoint still disabled
+THX endpoint restored,120,594906,594900,474.09,473.94,465.33,465.14,5572,THX active with playback
+Delayed startup reboot,499,6490,329556,33.00,277.43,19.29,271.11,5544,Two consecutive four-minute runs; early service launch
+THX service-only restart,121,413069,413059,339.24,338.94,332.98,332.64,5544,No audible interruption reported; before restart 413080 handles
+Scheduled restart reboot run 1,240,40408,40409,56.67,56.46,45.94,45.93,5624,Task last result 0
+Scheduled restart reboot run 2,240,40498,40486,62.70,62.64,53.11,,5624,Final private-memory field truncated in provided output

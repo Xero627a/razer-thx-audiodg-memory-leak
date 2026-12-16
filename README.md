@@ -2,7 +2,7 @@
 
 A small Windows PowerShell project documenting a reproducible audio resource leak and a reversible login-time mitigation for systems using the legacy Razer THX Spatial Audio service (`RzThxSrv`).
 
-**Status:** Experimental workaround, verified on one Windows 11 PC (December 2026). The original vendor defect has not been repaired or independently reproduced. The packaged installer and uninstaller require Windows validation before general release.
+**Status:** Experimental workaround, verified on one Windows 11 PC (December 2026). The underlying cause has not been confirmed or independently reproduced. The scheduled workaround ran successfully on two boots. An isolated Windows test passed registration, update and removal using a harmless substitute action. The packaged elevated action still needs end-to-end testing.
 
 ## Symptoms
 
@@ -16,7 +16,7 @@ The Windows audio engine hosts audio processing objects (APOs). In the leaking p
 
 ## Experimental results
 
-The original machine used a Razer Barracuda X Chroma and the standalone THX Spatial playback endpoint. Its `RZTHXHPAPO.dll` version was `10.0.10011.16384` (file timestamp April 26, 2020) and `RZTHXService.exe` version was `1.0.0.1` (same file date). The test PC had 32 GiB RAM, Windows 11, an MSI MAG X870E TOMAHAWK WIFI motherboard, an AMD Ryzen 9 9950X3D CPU and an NVIDIA RTX 5070 Ti. The exact Windows revision was not captured. Other audio software was installed and may be relevant.
+The original machine used a Razer Barracuda X Chroma and the standalone THX Spatial playback endpoint. Its `RZTHXHPAPO.dll` version was `10.0.10011.16384` (file timestamp April 26, 2020) and `RZTHXService.exe` version was `1.0.0.1` (same file date). The test PC ran Windows 11. The follow-up test reported Windows build 26300 and Windows PowerShell 5.1. Other audio software was installed and may be relevant.
 
 | Test | Handle growth / sec | Private memory growth / min | Observation |
 |---|---:|---:|---|
@@ -30,7 +30,7 @@ The original machine used a Razer Barracuda X Chroma and the standalone THX Spat
 | Delayed service startup | 647.43 | 30.28 MiB | Failed; service still started early |
 | THX service-only restart, normal output | -0.08 | -0.17 MiB | Stable; no audible interruption reported |
 | Scheduled restart, validation run 1 | 0.004 | -0.003 MiB | Stable |
-| Scheduled restart, validation run 2 | -0.05 | See data | Stable |
+| Scheduled restart, validation run 2 | -0.05 | Incomplete final sample | Stable handle count |
 
 Rates use differences between the recorded endpoints and elapsed time. PowerShell used its binary MB constant (1,048,576 bytes), so the values are labeled MiB here. Rates can vary with workload. See [investigation](diagnostics/INVESTIGATION.md) and [anonymized measurements](diagnostics/measurements.csv).
 
@@ -39,6 +39,32 @@ Rates use differences between the recorded endpoints and elapsed time. PowerShel
 The service keeps its existing startup configuration. Windows Task Scheduler runs a fixed Windows PowerShell command as LocalSystem, by default 90 seconds after the selected user logs in. That command restarts only `RzThxSrv` and checks that it reaches Running. It does not restart Windows Audio, install a driver, download executable code, change audio endpoints or alter THX profiles.
 
 The task may allow a short period of leakage at boot. The restart prevents subsequent accumulation in the observed case, but existing leaked handles and private memory may remain until `audiodg.exe` exits. The task runs on each matching login, including a later sign-out/sign-in. There is no resident polling script.
+
+## Windows validation record
+
+On the second boot, the original manually registered task returned 0 with no missed runs. The THX service started at the recorded task time. The diagnostic recorded zero handle growth over 30 seconds with THX loaded. See the [follow-up test record](diagnostics/INVESTIGATION.md#second-boot-and-packaged-script-checks).
+
+## Check the package before installation
+
+Run this from the extracted project folder in Windows PowerShell 5.1. No administrator rights are needed for this check. It parses the scripts and scheduled command and checks the evidence file. It does not run the installer or restart THX.
+
+```powershell
+.\tests\Test-Repository.ps1
+```
+
+If the test fails, keep your existing configuration and investigate the error before installing. Passing this check does not establish that installation or removal works on Windows.
+
+### If PowerShell blocks the test
+
+Open Windows PowerShell in the extracted project folder. Check the current directory with `Get-Location` and confirm `Test-Path .\tests\Test-Repository.ps1` returns True. A missing file is a path problem. Check `Get-ExecutionPolicy -List` for policy restrictions. On a personal PC with no managed policy, after inspecting the files and deciding to trust them, the following commands limit RemoteSigned to the current PowerShell session and unblock the test file.
+
+```powershell
+Set-ExecutionPolicy -Scope Process -ExecutionPolicy RemoteSigned
+Unblock-File -LiteralPath .\tests\Test-Repository.ps1
+.\tests\Test-Repository.ps1
+```
+
+Closing this session ends the temporary policy change. Unblocking the specified file persists. Respect managed policies. Run only the commands, excluding prompts or previous output.
 
 ## Requirements
 
@@ -123,15 +149,15 @@ This removes the task only. It refuses to remove an unrelated same-name task and
 
 ## Limitations and support
 
-- One affected PC and one validated automated reboot; two monitoring runs in that reboot are not two independent reboots.
+- One affected PC, two separate boots with the original scheduled workaround, and short observation windows. Long-term reliability remains unverified.
 - Startup timing interaction is a working hypothesis. The service and audio engine originally started about 18 seconds after boot. Delayed automatic startup remained set but did not actually delay the service in the experiment. The caller requesting early startup remains unknown.
 - Plugin/module enumeration only shows what the process exposed to the diagnostic. It cannot prove which instructions leaked handles.
 - This does not remove accumulated handles. A scheduled restart at every login may briefly affect THX, and a leak could recur after another event. There is no automatic ongoing recovery.
-- Related but distinct THX setups may use other services or DLLs. The workaround targets only the explicitly named service.
+- Related but distinct THX setups may use other services or DLLs. The workaround targets only the explicitly named service. If task details, service start time or module inspection are unavailable in a standard console, retry the diagnostic in an elevated console before concluding that a component is missing.
 - Other audio components and Windows startup conditions may contribute. Personal AI, Docker, WSL and virtualization were left unchanged in the fix.
-- The scheduled task command originally tested was functionally similar to the packaged installer, but the packaged scripts have not yet been executed on the affected PC. Validate before marking a release stable.
+- The original task and the packaged task have different error handling. The isolated test substituted an interactive limited account and an inert action. Test the unmodified installer, login action and removal on a separate compatible Windows setup before declaring a stable release.
 
-For bug reports, include Windows build, THX software/service/module versions, audio endpoint and headset model, before/after handle and memory samples, timing, and whether the automated task actually ran. Remove account names, hostnames, serial numbers, user paths, security identifiers and unrelated software details.
+For bug reports, include Windows build, THX software/service/module versions, audio endpoint and headset model, before/after handle and memory samples, timing, and whether the automated task actually ran. The scheduled trigger contains your Windows login account. Redact it before sharing screenshots. Remove account names, hostnames, serial numbers, user paths, security identifiers and unrelated software details.
 
 ## References
 

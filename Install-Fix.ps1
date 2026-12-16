@@ -63,7 +63,7 @@ $trigger.Delay = [System.Xml.XmlConvert]::ToString([TimeSpan]::FromSeconds($Dela
 $principal = New-ScheduledTaskPrincipal -UserId 'SYSTEM' -LogonType ServiceAccount -RunLevel Highest
 $settings = New-ScheduledTaskSettingsSet -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries -ExecutionTimeLimit (New-TimeSpan -Minutes 2) -MultipleInstances IgnoreNew
 
-if ($PSCmdlet.ShouldProcess("$taskPath$taskName", "Register login task for $resolvedUser with a $DelaySeconds-second delay")) {
+if ($PSCmdlet.ShouldProcess("$taskPath$taskName", "Register login task for the selected account with a $DelaySeconds-second delay")) {
     $params = @{
         TaskName = $taskName
         TaskPath = $taskPath
@@ -78,7 +78,7 @@ if ($PSCmdlet.ShouldProcess("$taskPath$taskName", "Register login task for $reso
     Register-ScheduledTask @params | Out-Null
     $task = Get-ScheduledTask -TaskName $taskName -TaskPath $taskPath
     $task | Select-Object TaskName, State, Description | Format-List
-    $task.Triggers | Select-Object Enabled, Delay, UserId | Format-List
+    $task.Triggers | Select-Object Enabled, Delay | Format-List
     $task.Actions | Select-Object Execute, Arguments | Format-List
     $task.Principal | Select-Object UserId, RunLevel | Format-List
     Write-Host 'Installed. The task will run at the next matching login. Verify after a normal Windows restart.'
