@@ -1,8 +1,21 @@
-# Razer THX Spatial Audio — audiodg handle leak workaround
+# Razer THX Spatial Audio — audiodg.exe Memory and Handle Leak Workaround
 
-A small Windows PowerShell project documenting a reproducible audio resource leak and a reversible login-time mitigation for systems using the legacy Razer THX Spatial Audio service (`RzThxSrv`).
+[![Windows PowerShell checks](https://github.com/Xero627a/razer-thx-audiodg-memory-leak/actions/workflows/validate.yml/badge.svg)](https://github.com/Xero627a/razer-thx-audiodg-memory-leak/actions/workflows/validate.yml)
+![Windows 11](https://img.shields.io/badge/Windows-11-0078D4)
+![PowerShell](https://img.shields.io/badge/PowerShell-5.1-5391FE)
+[![License MIT](https://img.shields.io/badge/License-MIT-green)](LICENSE)
+![Status](https://img.shields.io/badge/Status-Experimental-orange)
 
-**Status:** Experimental workaround, verified on one Windows 11 PC (December 2026). The underlying cause has not been confirmed or independently reproduced. The scheduled workaround ran successfully on two boots. An isolated Windows test passed registration, update and removal using a harmless substitute action. The packaged elevated action still needs end-to-end testing.
+An open-source PowerShell toolkit for diagnosing and mitigating excessive RAM consumption and handle leakage in Windows Audio Device Graph Isolation (`audiodg.exe`) associated with Razer THX Spatial Audio (`RzThxSrv`).
+
+The project includes diagnostic tools, an automated and reversible workaround, documented experimental results, and installation safeguards designed to preserve THX Spatial Audio functionality.
+
+During controlled testing, the affected system accumulated approximately **600–700 handles per second**, with private memory growth equivalent to **1.84 GiB per hour** at the highest measured rate. Restarting the THX service after login stopped sustained resource growth during validation across two separate Windows boots.
+
+> [!IMPORTANT]
+> **Experimental workaround — December 2026**
+>
+> Validated on one Windows 11 system. The underlying software defect remains unconfirmed. Automated syntax checks and isolated installation lifecycle tests have passed. Full end-to-end validation of the packaged privileged task remains pending.
 
 ## Symptoms
 
